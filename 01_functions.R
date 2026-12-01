@@ -1,4 +1,4 @@
-# Manuscript: Does a mortality schedule need a Makeham term? Calibrating the likelihood-ratio test
+# Manuscript: Boundary inference for the Makeham term in mortality models
 # This file contains the calculations. Run 02_run_simulations.R to use them.
 # Base R only: no packages need to be installed.
 
@@ -84,7 +84,7 @@ joint_statistic <- function(W, K) {
 # Return these functions together with starting values and numerical bounds.
 make_likelihood <- function(deaths, exposure, age, controls) {
   stopifnot(all(is.finite(deaths)), all(deaths >= 0),
-            all(deaths == round(deaths)), all(is.finite(exposure)),
+            (isTRUE(controls$allow_fractional) || all(deaths == round(deaths))), all(is.finite(exposure)),
             all(exposure > 0), sum(deaths) > 0)
   x0 <- min(age)
   t <- age - x0
@@ -300,8 +300,12 @@ fit_models <- function(deaths, exposure, age, joint = FALSE, controls) {
   }
   for (name in intersect(names(result), c("G", "GM", "GG", "GGM"))) {
     if (!is.null(result[[name]]$rate))
-      result[[name]]$log_likelihood <- sum(dpois(deaths,
-        exposure * result[[name]]$rate, log = TRUE))
+      # Written out so that fractional HMD death counts (real-data section)
+      # give the Poisson kernel instead of dpois's -Inf for non-integers.
+      result[[name]]$log_likelihood <- {
+        mu <- exposure * result[[name]]$rate
+        sum(deaths * log(mu) - mu - lgamma(deaths + 1))
+      }
   }
   result
 }

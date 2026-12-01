@@ -1,3 +1,4 @@
+# Manuscript: Boundary inference for the Makeham term in mortality models
 # Run this file first. The other scripts only read its saved results.
 # In RStudio: open this folder as a project, then source this script.
 # In Terminal: Rscript 02_run_simulations.R
@@ -12,7 +13,9 @@ source(file.path(project_dir, "01_functions.R"))
 # --- Choices to edit ---------------------------------------------------------
 mode <- Sys.getenv("MAKEHAM_MODE", "full")  # "smoke", "pilot", or "full"
 if (!mode %in% c("smoke", "pilot", "full")) stop("Unknown mode")
+# Section 3.1: full mode uses 10,000 independent mortality datasets per scenario.
 B <- switch(mode, smoke = 20L, pilot = 200L, full = 10000L)
+# Section 3.3: separate Gaussian score draws for the limiting distribution.
 B_limit <- switch(mode, smoke = 5000L, pilot = 100000L, full = 100000L)
 
 # --- Simulation design: "Finite-sample calibration" -------------------------
@@ -20,7 +23,7 @@ B_limit <- switch(mode, smoke = 5000L, pilot = 100000L, full = 100000L)
 # Change the values here for a separate experiment. The script recalculates
 # information, local alternatives and critical values from these settings.
 settings <- list(
-  ages = 30:90,
+  ages = 30:90,                    # Section 3.1: inclusive integer ages [30, 90].
   lambda = 2e-5,
   beta = .10,
   exposure_pattern = "survivorship",  # alternatively "exponential"

@@ -1,4 +1,4 @@
-# Manuscript: Does a mortality schedule need a Makeham term? Calibrating the likelihood-ratio test
+# Manuscript: Boundary inference for the Makeham term in mortality models
 # Read saved simulations; create the manuscript table and supporting summaries.
 # This script performs no fitting and draws no new random numbers.
 script_argument <- grep("^--file=", commandArgs(FALSE), value = TRUE)

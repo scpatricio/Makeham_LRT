@@ -1,135 +1,72 @@
-[![arXiv shield](https://img.shields.io/badge/arXiv-2610.03685-red.svg?style=flat)](https://arxiv.org/abs/2610.03685)
+# Likelihood ratio testing for the Makeham term in mortality models with gamma frailty
 
-# Boundary inference for the Makeham term in mortality models
+Silvio C. Patricio, Interdisciplinary Center on Population Dynamics, University of Southern Denmark
 
-Silvio C. Patricio
+R code that reproduces the simulations, tables and figures of the manuscript, and its application to Human Mortality Database (HMD) period data. Release v2.0 matches the version submitted to *Lifetime Data Analysis*; earlier commits correspond to the earlier version posted on arXiv ([arXiv:2610.03685](https://arxiv.org/abs/2610.03685)). The folder `results/` holds the saved main simulation read by scripts 03, 04 and 09.
 
-Interdisciplinary Center on Population Dynamics, University of Southern Denmark
+## Files
 
-**Preprint:** *https://doi.org/10.48550/arXiv.2610.03685*
+| File | What it does | Manuscript |
+|---|---|---|
+| `01_functions.R` | Mortality rates, Poisson likelihood fitting (G, GM, GG, GGM), information calculations, the joint-boundary statistic and checkpoint helpers. Sourced by every other script. | all |
+| `01b_helpers.R` | Additions for the revision: the exact chi-bar-squared mixture for the joint boundary (weights, tail, cutoffs), the Gaussian-limit size with a local frailty variance, and `analyse_schedule()`, which runs every test and lack-of-fit diagnostic for one observed schedule. Sourced by 05–09 and 11–14. Kept separate so the checksum of `01_functions.R` that guards the saved main simulation does not change. | Sec. 2.5, 4, App. D |
+| `02_run_simulations.R` | Main simulation: calibration, local power and the joint boundary for the baseline design. Parallel, with checkpoints. | Sec. 3.1–3.3 |
+| `03_make_tables.R` | Table 1 and supporting summaries from `results/`. | Table 1 |
+| `04_make_figures.R` | Figures 1 and 2 from `results/`. | Figs. 1–2 |
+| `05_extended_simulations.R` | Six further designs (schedules, age windows, exposure patterns): calibration with the true and the plug-in joint-boundary cutoff, power at the detection threshold, power at fixed Makeham terms, overdispersed counts (with frailty fixed and with frailty estimated), a frailty variance near zero (three cutoff rules), and the starting-age experiment W (windows 30–90 to 60–90, true Makeham terms 0 to 1e-3: detection, slope bias and RMSE when the term is dropped, kept or chosen by the test). Also computes the plug-in cutoff for the main run's null samples, so the baseline design comes from one run everywhere. | Sec. 3.4, App. E |
+| `06_information_tables.R` | Closed-form information, detection thresholds, score correlation and exact joint-boundary cutoffs across schedules and age windows; the age-span criterion; a numerical check that zero frailty is least favourable in every window; detection thresholds for the joint test with frailty estimated. No Monte Carlo of death counts. | Table 2, App. E.1 |
+| `07_real_data.R` | HMD application: 6 countries × 2 sexes × 3 years × 4 age windows, with exact joint-boundary cutoffs, slopes under all four fits and lack-of-fit diagnostics (spline comparison with bootstrap p-values, residual autocorrelation). | Sec. 4 |
+| `08_real_data_outputs.R` | Table 3, the slope table, the starting-age table and Figure 3 from `results_real_data/`. | Tables 3–4, Fig. 3 |
+| `09_extended_outputs.R` | Appendix tables and figure and the starting-age simulation tables from `results_extended/`, plus Monte Carlo errors and other significance levels for Table 1. | App. E |
+| `11_variance_functions.R` | Information, score correlation, joint cutoff and detection threshold under other count models (binomial, negative binomial, Bell); writes `results_extended/table_variance_functions.tex`. | Supp. S5 |
+| `12_upper_age_check.R` | Upper-age check: refits the HMD schedules on 30-100 and 60-100 and pairs them with 30-90 and 60-90 (zero frailty, scaled joint test, lack of fit); writes `results_real_data/table_upper_age.tex`. Run after `07_real_data.R`. | Supp. |
+| `13_review_numbers.R` | Numbers quoted in the text, from saved outputs only: overlaps of the fit check, joint-test rejection and the death rate at age 30 in the HMD analyses, slope changes, the large-drift threshold of the joint test, failed fits, and the slope RMSE of all four fits in the starting-age experiment; writes `results_real_data/review_numbers.txt`. Run after 05 and 07. | Secs. 3–4, Table S7 |
+| `14_overdispersion_grid.R` | Overdispersed counts over a wider grid (dispersion 1, 2, 4 and 8; three age windows; two exposures; frailty variance zero or small): the scaled joint rule against 2.71; writes `results_extended/overdispersion_grid.csv`. | Table S6 |
 
-Code and reproducibility materials for the manuscript.
+Base R and the bundled `parallel` package do the calculations. Figures need `ggplot2` (3.4.0 or later). The HMD download needs `HMDHFDplus`.
 
-The simulations study how to test for an age-independent Makeham component in mortality models. They illustrate finite-sample calibration, the power to detect a positive Makeham term, and the change in the test's reference distribution when a gamma-frailty variance is estimated at a true value of zero. All death counts are simulated; no external data or data-access credentials are required.
+## Run
 
-## Citation
+Set the working directory to this folder, then:
 
-If you use this code, please cite the paper.
-
-**Preprint**
-
-> Patricio, S. C. (2026). *Does a mortality schedule need a Makeham term? Calibrating the likelihood-ratio test*. [Preprint]. arXiv. [https://arxiv.org/abs/2610.03685](https://arxiv.org/abs/2610.03685)
-> 
-> Preprint link: https://doi.org/10.48550/arXiv.2610.03685
-
-**BibTeX**
-
-```bibtex
-@misc{patricio2026doesmortalityscheduleneed,
-      title={Does a mortality schedule need a Makeham term? Calibrating the likelihood-ratio test}, 
-      author={Silvio C. Patricio},
-      year={2026},
-      eprint={2610.03685},
-      archivePrefix={arXiv},
-      primaryClass={stat.ME},
-      url={https://arxiv.org/abs/2610.03685}, 
-}
-```
-
-The citation will be updated when a preprint is available.
-
-## Repository structure
-
-```text
-.
-├── 01_functions.R            # Mortality models, likelihoods, fitting and information
-├── 02_run_simulations.R      # Simulation settings, parallel runs and checkpoints
-├── 03_make_tables.R          # Manuscript table and supporting summaries
-├── 04_make_figures.R         # The two manuscript figures
-├── manuscript_v0.pdf         # Manuscript
-├── README.md
-└── results/                 # Generated by the scripts
-    ├── checkpoints/         # Simulated counts, fitted models and diagnostics
-    ├── tables/              # LaTeX table and numerical summaries
-    └── figures/             # Manuscript figures as PDF files
-```
-
-The scripts also save the simulation settings, design, combined results and R session information directly in `results/`.
-
-## Requirements
-
-R and **ggplot2 3.4.0 or later**:
-
-```r
-install.packages("ggplot2")
-```
-
-The likelihood calculations and simulations use base R and the bundled `parallel` package. No additional compiler or external software is required.
-
-## Run the analysis
-
-Run the following commands from the repository root:
-
-```bash
-MAKEHAM_MODE=full MAKEHAM_WORKERS=8 Rscript 02_run_simulations.R
+```sh
+MAKEHAM_MODE=full MAKEHAM_WORKERS=8 Rscript 02_run_simulations.R   # main simulation
 Rscript 03_make_tables.R
 Rscript 04_make_figures.R
+MAKEHAM_B=10000 MAKEHAM_WORKERS=8 Rscript 05_extended_simulations.R
+Rscript 06_information_tables.R
+MAKEHAM_BOOT=199 MAKEHAM_WORKERS=8 Rscript 07_real_data.R   # needs df_period.rds or HMD credentials
+Rscript 08_real_data_outputs.R
+Rscript 09_extended_outputs.R
+Rscript 11_variance_functions.R
+MAKEHAM_BOOT=199 MAKEHAM_WORKERS=8 Rscript 12_upper_age_check.R
+Rscript 13_review_numbers.R
+MAKEHAM_B=2000 MAKEHAM_WORKERS=8 Rscript 14_overdispersion_grid.R
 ```
 
-Alternatively, in RStudio, set the working directory to the repository root and run:
+`MAKEHAM_MODE=smoke` or `pilot` runs a short check of the main simulation (20 or 200 samples per scenario). `MAKEHAM_B` sets the samples per cell for the extended simulations. Both simulation scripts resume from saved checkpoints after an interruption.
 
-```r
-Sys.setenv(MAKEHAM_MODE = "full", MAKEHAM_WORKERS = "8")
-source("02_run_simulations.R")
-source("03_make_tables.R")
-source("04_make_figures.R")
+## Data
+
+All death counts in Sections 3 and the appendix are simulated. The application uses HMD period deaths and exposures (`Deaths_1x1`, `Exposures_1x1`). HMD terms of use do not allow redistribution, so the data are not included. Register at <https://www.mortality.org>, then set your credentials as environment variables, never in a script:
+
+```sh
+export HMD_USERNAME="you@example.com"
+export HMD_PASSWORD="..."
+Rscript 07_real_data.R   # downloads and saves df_period.rds on first run
 ```
 
-Run scripts 02–04 in numerical order. They load `01_functions.R` automatically. The table and figure scripts read saved results and do not repeat the simulations.
+## Designs
 
-Full mode uses the manuscript design:
+The main design (Sections 3.1–3.3): ages 30–90; Gompertz lambda = 2e-5, beta = 0.10; exposures proportional to Gompertz survivorship; total exposure n = 10^4 to 10^7; 10,000 samples per scenario; 100,000 Gaussian draws for the joint-boundary limit.
 
-- Single-year ages **30–90 inclusive**, with Gompertz parameters lambda = 0.00002 and beta = 0.10.
-- Exposures proportional to Gompertz survivorship, normalized to sum to one and multiplied by total exposure n.
-- Total exposures of **10,000, 100,000, 1,000,000 and 10,000,000 person-years**.
-- **10,000 independent datasets per scenario**, at each combination of total exposure and standardized Makeham shift.
-- A test level of 0.05 and a target power of 0.80.
-- **100,000 separate Gaussian draws** to approximate the joint-boundary limiting distribution.
+The extended designs (`05_extended_simulations.R`) change one feature at a time: higher level and flatter slope (1e-4, 0.08); lower level and steeper slope (5e-6, 0.12); ages 50–90; ages 30–100; flat exposures; exposures declining 3% per year of age. Fixed Makeham terms are 5e-5, 1e-4 and 2e-4; overdispersed counts are gamma–Poisson with dispersion 1.5, 2 and 4.
 
-The standardized shifts run from 0 to 3 in steps of 0.25, with an additional point at the local 80% power threshold. The master seed is 1. Edit the settings near the top of `02_run_simulations.R` to run a different design.
+## Notes on the methods
 
-For a short test run:
-
-```bash
-MAKEHAM_MODE=smoke MAKEHAM_WORKERS=2 Rscript 02_run_simulations.R
-Rscript 03_make_tables.R
-Rscript 04_make_figures.R
-```
-
-Smoke mode uses 20 datasets per scenario and 5,000 Gaussian draws. Pilot mode (`MAKEHAM_MODE=pilot`) uses 200 datasets per scenario and 100,000 Gaussian draws. Neither replaces the full manuscript run.
-
-Only one run is active in `results/`. Move or rename that folder after a run finishes before switching modes or changing the design. With unchanged settings, source files and R version, rerunning script 02 reuses completed checkpoints and resumes unfinished work.
-
-Parallel execution uses separate R sessions and works on macOS, including in RStudio. Set `MAKEHAM_WORKERS` to the desired number of workers; eight is a starting configuration for an Apple M4 Max with 36 GB of memory. Each batch has its own seed, so changing the worker count does not change the simulated datasets.
-
-## Main outputs
-
-- `results/replicate_results.csv` and `.rds`: one row per simulated dataset, with likelihood-ratio statistics, test decisions and fit statuses.
-- `results/checkpoints/`: simulated death counts, exposures, parameter estimates, fitted rates and optimizer diagnostics.
-- `results/tables/table1_calibration.tex`: the finite-sample calibration table for the manuscript.
-- `results/tables/power_curves.csv` and `detection_threshold.csv`: empirical power across the alternatives and at the approximate 80% power threshold.
-- `results/tables/joint_boundary_summary.csv`: finite-sample results when the true Makeham constant and frailty variance are both zero.
-- `results/tables/numbers_for_manuscript.csv`: efficient information, score correlation, critical values and the standardized detection threshold.
-- `results/figures/figure1_local_power.pdf`: empirical power and local-power approximations.
-- `results/figures/figure2_joint_boundary.pdf`: finite-sample and limiting upper-tail probabilities at zero true frailty variance.
-- `results/manifest.rds` and `session.txt`: settings, seeds, design information and the computing environment.
-
-Additional files in `results/tables/` report Monte Carlo uncertainty, failure counts, fitted parameters and sensitivity to the numerical-zero tolerance.
-
-## Simulation note
-
-The Makeham-only comparison fits Gompertz against Gompertz–Makeham. The joint-boundary comparison fits gamma-Gompertz against gamma-Gompertz–Makeham, estimating frailty under both hypotheses even though its generating value is zero.
-
-The joint-boundary critical value uses the known generating information matrix. This experiment illustrates the effect of the reference distribution; it does not evaluate a calibration selected from the fitted frailty variance.
-
-Failed comparisons remain missing and are reported separately. Rejection probabilities use successful fits, with supporting bounds that account for failures. Monte Carlo intervals describe simulation uncertainty, and the local detection threshold is an asymptotic approximation rather than a guarantee of 80% finite-sample power.
+- The optimizer minimizes half the Poisson deviance, which gives the same likelihood-ratio statistic as the Poisson log-likelihood. Zero Makeham and zero frailty are attainable.
+- The joint-boundary test compares **GG with GGM**, estimating frailty under both hypotheses.
+- The joint-boundary cutoff evaluates the information matrix at the fitted Gompertz schedule and takes the exact quantile of the chi-bar-squared mixture at the fitted score correlation (Appendix D). `05_extended_simulations.R` also keeps the earlier simulated plug-in cutoff for comparison.
+- `MAKEHAM_BOOT` sets the parametric-bootstrap replicates for the lack-of-fit p-values in 07 and 12 (0 skips them). The two spline fits are not nested in the parametric fits, so the nominal F p-value is reported only for reference.
+- HMD death counts are not always integers; `07_real_data.R` sets `allow_fractional = TRUE` and uses the Poisson kernel as a quasi-likelihood.
+- Failed fits are recorded as `NA`, never as non-rejections. Summaries report Monte Carlo standard errors and failure counts.
